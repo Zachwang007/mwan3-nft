@@ -30,6 +30,14 @@ $NFT list chain inet mwan3 mwan3_prerouting &>/dev/null || exit 0
 
 mwan3_init
 
+# netifd can flush all ip rules after mwan3 starts during boot or a network
+# restart. Reconcile the per-interface unreachable backstops on the first
+# subsequent ifup; the operation is idempotent and must run before the disabled
+# interface exit so it restores rules for every configured interface.
+if [ "$ACTION" = "ifup" ] && [ "$MWAN3_STARTUP" != "init" ]; then
+	mwan3_set_member_backstops
+fi
+
 if [ "$MWAN3_STARTUP" != "init" ] && [ "$ACTION" = "ifup" ]; then
 	mwan3_set_user_iface_rules $INTERFACE $DEVICE
 fi

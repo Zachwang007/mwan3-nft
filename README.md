@@ -507,7 +507,7 @@ Some VPN clients install routes that cover the whole internet without being a de
 
 `mwan3_create_iface_rules()` installs the Tier 1, Tier 2 and Tier 4 `ip rule` entries for each mwan3 interface. For IPv4 interfaces these are installed via `ip rule`; for IPv6 via `ip -6 rule`, with Tier 4 installed for IPv4 interfaces only. All three are installed when the interface comes up (`ifup` or `connected` hotplug event) and removed when it goes down (`ifdown`).
 
-Tier 3 (the per-WAN unreachable backstop) has a separate lifecycle managed by `mwan3_set_member_backstops()`. One Tier 3 rule is installed for every configured interface at service start and on every reload, and removed only when the service stops. The Tier 3 rule is therefore present for all configured WANs, including those that are currently offline or disabled, for as long as the service is running.
+Tier 3 (the per-WAN unreachable backstop) has a separate lifecycle managed by `mwan3_set_member_backstops()`. One Tier 3 rule is installed for every configured interface at service start, on every reload, and on the first non-startup `ifup` hotplug. The hotplug reconciliation is needed because netifd may flush all ip rules when it initializes after mwan3 at boot or restarts its network. The rules are removed only when the service stops and cover all configured WANs, including those currently offline or disabled.
 
 **Tier 1 - iif lookup** (priority `id + iif_rule_base`, default `id + 1000`):
 
@@ -1796,6 +1796,9 @@ nft add rule inet mwan3 mwan3_policy_balanced \
 
 > [!NOTE]
 > **Difference from iptables version:** The iptables version used probabilistic matching (`--probability`) which is statistically correct over many packets but can have short-term imbalance. The nftables `numgen inc` counter gives perfectly deterministic round-robin distribution at the configured weights.
+
+> [!WARNING]
+> Interfaces with the same lowest metric in a policy are active peers and are load-balanced according to their weights; they are not primary/backup. This is evaluated independently for IPv4 and IPv6. Use different metrics to configure failover tiers. mwan3 logs a warning when multiple active interfaces share the best metric.
 
 ---
 

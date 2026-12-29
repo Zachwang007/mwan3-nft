@@ -1151,6 +1151,25 @@ mwan3_set_policy()
 	fi
 }
 
+mwan3_warn_equal_metric_policy()
+{
+	local policy="$1" family="$2" metric="$3" members="$4"
+	local member iface seen=" " count=0
+
+	for member in $members; do
+		iface="${member%%:*}"
+		case "$seen" in
+			*" $iface "*) continue ;;
+		esac
+		seen="${seen}${iface} "
+		count=$((count + 1))
+	done
+
+	if [ "$count" -gt 1 ]; then
+		LOG warn "Policy $policy: multiple $family interfaces share best metric $metric; they will be load-balanced by weight, not used as primary/backup. Use different metrics for failover."
+	fi
+}
+
 mwan3_create_policies_nft()
 {
 	local last_resort lowest_metric_v4 lowest_metric_v6 total_weight_v4 total_weight_v6
@@ -1179,6 +1198,8 @@ mwan3_create_policies_nft()
 	total_weight_v6=0
 
 	config_list_foreach "$1" use_member mwan3_set_policy
+	mwan3_warn_equal_metric_policy "$policy" IPv4 "$lowest_metric_v4" "$policy_members_v4"
+	mwan3_warn_equal_metric_policy "$policy" IPv6 "$lowest_metric_v6" "$policy_members_v6"
 
 	# Now build the policy chain rules from accumulated members.
 	# For mixed IPv4/IPv6 policies, add per-family nfproto guards so each
