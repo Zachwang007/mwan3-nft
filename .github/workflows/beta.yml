@@ -24,37 +24,13 @@ jobs:
         include:
           - version: openwrt-25.12
             target: x86_64
-          - version: openwrt-25.12
-            target: aarch64_cortex-a53
-          - version: openwrt-25.12
-            target: aarch64_cortex-a76
-          - version: openwrt-25.12
-            target: aarch64_cortex-a72
-          - version: openwrt-25.12
-            target: aarch64_generic
-          - version: openwrt-25.12
-            target: arm_cortex-a7
-          - version: openwrt-25.12
-            target: arm_cortex-a9
-          - version: openwrt-25.12
-            target: arm_cortex-a9_vfpv3-d16
-          - version: openwrt-25.12
-            target: arm_cortex-a15_neon-vfpv4
-          - version: openwrt-25.12
-            target: mips_24kc
-          - version: openwrt-25.12
-            target: mipsel_24kc
-          - version: openwrt-25.12
-            target: mips64_octeonplus
-          - version: openwrt-25.12
-            target: arm_cortex-a7_neon-vfpv4
 
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
 
-      - name: Set PKG_NAME from repo
-        run: echo "PKG_NAME=${{ github.event.repository.name }}" >> "$GITHUB_ENV"
+      - name: Set package name
+        run: echo "PKG_NAME=mwan3" >> "$GITHUB_ENV"
 
       - name: Set up mwan3nft feed structure
         run: |
@@ -111,7 +87,7 @@ jobs:
           if-no-files-found: ignore
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v') && (contains(github.ref, '-beta') || contains(github.ref, '_beta') || contains(github.ref, '-rc') || contains(github.ref, '_rc'))
+    if: startsWith(github.ref, 'refs/tags/v') && (contains(github.ref, '-beta') || contains(github.ref, '_beta') || contains(github.ref, '-rc') || contains(github.ref, '_rc')) && github.repository == 'dl12345/mwan3'
     name: Pre-release ${{ github.repository }}
     needs: build
     runs-on: ubuntu-latest
